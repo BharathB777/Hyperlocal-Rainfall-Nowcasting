@@ -9,9 +9,10 @@ from functools import lru_cache
 class Settings(BaseSettings):
     """Central configuration – reads from .env file at project root."""
 
-    # ── Ambient Weather API ──────────────────────────────────────────
+    # ── Ambient Weather / PWS API ───────────────────────────────────
     AMBIENT_API_KEY: str = ""
     AMBIENT_APP_KEY: str = ""
+    PWS_API_KEY: str = ""
 
     # ── Open-Meteo (free, no key required) ───────────────────────────
     OPEN_METEO_BASE_URL: str = "https://api.open-meteo.com"
@@ -28,6 +29,13 @@ class Settings(BaseSettings):
     GOOGLE_CLIENT_SECRET: str = ""
     FACEBOOK_CLIENT_ID: str = ""
     FACEBOOK_CLIENT_SECRET: str = ""
+
+    # ── Automated Blog Social Sync (X / Facebook / RSS) ──────────────
+    X_USERNAME: str = "BharathB2006"
+    X_BEARER_TOKEN: str = ""
+    FB_PAGE_ID: str = "balabharath2006"
+    FB_PAGE_ACCESS_TOKEN: str = ""
+    SOCIAL_RSS_URL: str = ""
 
     # ── CORS ─────────────────────────────────────────────────────────
     FRONTEND_URL: str = "http://localhost:3000"

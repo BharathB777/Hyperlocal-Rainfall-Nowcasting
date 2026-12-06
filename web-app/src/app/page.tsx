@@ -29,7 +29,7 @@ export default function HomePage() {
         setOverview(ov);
         setStations(st);
       } catch (err) {
-        console.error("Failed to load data:", err);
+        console.warn("Backend overview unavailable:", err);
       } finally {
         setLoading(false);
       }

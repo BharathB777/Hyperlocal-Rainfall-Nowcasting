@@ -3,6 +3,8 @@
 import { useEffect, useState, useRef } from "react";
 import StationCard from "@/components/StationCard";
 import TrendChart from "@/components/TrendChart";
+import PincodeLookup from "@/components/PincodeLookup";
+import LiveRadarMap from "@/components/LiveRadarMap";
 import Link from "next/link";
 import {
   Activity,
@@ -29,6 +31,7 @@ export default function DashboardPage() {
   const [selectedSource, setSelectedSource] = useState<string>("all");
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [countdown, setCountdown] = useState<number>(30);
+  const [pinnedLocation, setPinnedLocation] = useState<{ lat: number; lon: number; label: string } | null>(null);
 
   // Initial load
   useEffect(() => {
@@ -60,7 +63,7 @@ export default function DashboardPage() {
         const data = await fetchStationReadingsClient(selectedStation!.station_id, 24);
         setReadings(data);
       } catch (err) {
-        console.error("Failed to load readings:", err);
+        console.warn("Failed to load readings:", err);
       } finally {
         setChartLoading(false);
       }
@@ -84,7 +87,7 @@ export default function DashboardPage() {
         });
       }
     } catch (err) {
-      console.error("Failed to load stations:", err);
+      console.warn("Failed to load stations:", err);
     } finally {
       setLoading(false);
       setIsRefreshing(false);
@@ -140,6 +143,14 @@ export default function DashboardPage() {
             Sync Now
           </button>
 
+          <a
+            href="#live-radar"
+            className="flex items-center gap-2 px-4 py-2 rounded-xl bg-accent-rain/20 border border-accent-rain/40 text-accent-rain hover:bg-accent-rain hover:text-slate-950 transition-all text-sm font-semibold shadow-lg shadow-accent-rain/10"
+          >
+            <Radio className="h-4 w-4" />
+            Live Radar
+          </a>
+
           <Link
             href="/forecast"
             className="flex items-center gap-2 px-4 py-2 rounded-xl bg-accent-purple/20 border border-accent-purple/40 text-accent-purple hover:bg-accent-purple hover:text-white transition-all text-sm font-semibold shadow-lg shadow-accent-purple/10"
@@ -184,6 +195,12 @@ export default function DashboardPage() {
           ))}
         </div>
       </div>
+
+      {/* Live 5-Radar IMD Composite & Storm Tracks Map */}
+      <LiveRadarMap stations={stations} pinnedLocation={pinnedLocation} />
+
+      {/* Pincode Lookup & Radar/NWP Fusion */}
+      <PincodeLookup onLocate={setPinnedLocation} />
 
       {/* Selected Station Deep Dive & Trend Graph */}
       {selectedStation && (

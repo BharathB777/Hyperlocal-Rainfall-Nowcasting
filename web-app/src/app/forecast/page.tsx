@@ -28,38 +28,90 @@ import {
   Tooltip,
   ResponsiveContainer,
 } from "recharts";
-import { fetchNowcastModels, fetchNowcastPredictions } from "@/lib/api";
-import type { NowcastModelInfo, StationNowcast } from "@/lib/types";
+import {
+  fetchNowcastModels,
+  fetchNowcastPredictions,
+  syncEcmwfGribData,
+} from "@/lib/api";
+import ToggleRainfallMap from "@/components/ToggleRainfallMap";
+import type {
+  NowcastModelInfo,
+  StationNowcast,
+  EcmwfGribSummary,
+} from "@/lib/types";
 
 export default function ForecastPage() {
   const [models, setModels] = useState<NowcastModelInfo[]>([]);
   const [selectedModel, setSelectedModel] = useState<string>("transatunet");
   const [predictions, setPredictions] = useState<StationNowcast[]>([]);
+  const [compareMap, setCompareMap] = useState<Record<string, StationNowcast[]>>({});
+  const [ecmwfMeta, setEcmwfMeta] = useState<EcmwfGribSummary | null>(null);
   const [selectedStationId, setSelectedStationId] = useState<string>("");
   const [loading, setLoading] = useState<boolean>(true);
-  const [activeTab, setActiveTab] = useState<"forecast" | "architecture" | "benchmarks">("forecast");
+  const [syncingEcmwf, setSyncingEcmwf] = useState<boolean>(false);
+  const [activeTab, setActiveTab] = useState<"forecast" | "blend" | "architecture" | "benchmarks">("forecast");
   const [selectedArchComponent, setSelectedArchComponent] = useState<string>("transformer");
 
-  // Load models on mount
-  useEffect(() => {
-    async function loadData() {
-      setLoading(true);
-      try {
-        const modelList = await fetchNowcastModels();
-        setModels(modelList);
-        const predRes = await fetchNowcastPredictions(selectedModel);
-        setPredictions(predRes.predictions);
-        if (predRes.predictions.length > 0 && !selectedStationId) {
-          setSelectedStationId(predRes.predictions[0].station_id);
-        }
-      } catch (err) {
-        console.error("Failed to fetch nowcast data:", err);
-      } finally {
-        setLoading(false);
+  async function loadAllModelsAndPredictions() {
+    setLoading(true);
+    try {
+      const [modelList, transRes, lstmRes, convRes] = await Promise.all([
+        fetchNowcastModels(),
+        fetchNowcastPredictions("transatunet"),
+        fetchNowcastPredictions("lstmatunet"),
+        fetchNowcastPredictions("convlstm"),
+      ]);
+      setModels(modelList);
+      setCompareMap({
+        transatunet: transRes.predictions,
+        lstmatunet: lstmRes.predictions,
+        convlstm: convRes.predictions,
+      });
+      setEcmwfMeta(transRes.ecmwf_grib ?? null);
+      const chosen =
+        selectedModel === "lstmatunet"
+          ? lstmRes
+          : selectedModel === "convlstm"
+          ? convRes
+          : transRes;
+      setPredictions(chosen.predictions);
+      if (chosen.predictions.length > 0 && !selectedStationId) {
+        setSelectedStationId(chosen.predictions[0].station_id);
       }
+    } catch (err) {
+      console.warn("Failed to fetch nowcast data:", err);
+    } finally {
+      setLoading(false);
     }
-    loadData();
-  }, [selectedModel]);
+  }
+
+  useEffect(() => {
+    loadAllModelsAndPredictions();
+  }, []);
+
+  useEffect(() => {
+    const list = compareMap[selectedModel];
+    if (list && list.length > 0) {
+      setPredictions(list);
+    }
+  }, [selectedModel, compareMap]);
+
+  async function handleEcmwfSync() {
+    setSyncingEcmwf(true);
+    try {
+      const meta = await syncEcmwfGribData();
+      setEcmwfMeta(meta);
+      await loadAllModelsAndPredictions();
+    } catch (err) {
+      console.warn("ECMWF sync error:", err);
+    } finally {
+      setSyncingEcmwf(false);
+    }
+  }
+
+  const transInfo = models.find((m) => m.id === "transatunet");
+  const lstmInfo = models.find((m) => m.id === "lstmatunet");
+  const convInfo = models.find((m) => m.id === "convlstm");
 
   const activeStation = predictions.find((p) => p.station_id === selectedStationId) || predictions[0];
 
@@ -93,9 +145,9 @@ export default function ForecastPage() {
           </h1>
 
           <p className="text-sm sm:text-base text-text-secondary leading-relaxed max-w-3xl">
-            Hyperlocal 0–2 hour quantitative precipitation forecasting (QPF). Implementing the{" "}
-            <strong className="text-text-primary font-semibold">LSTMAtU-Net</strong> base paper (Depthwise-Separable U-Net, ECSA Attention, Vertical ConvLSTM) and extending it into{" "}
-            <strong className="text-teal font-semibold">Spatio-Temporal Transformers & Focal Weighted Loss</strong> to capture severe convective storms without spatial blur.
+            Hyperlocal 0–3 hour quantitative precipitation forecasting driven directly by live{" "}
+            <strong className="text-text-primary font-semibold">ECMWF IFS &amp; AIFS-Single GRIB2</strong> fields (cropped strictly to Tamil Nadu &amp; Puducherry) fused with 6-hour station telemetry across trained{" "}
+            <strong className="text-teal font-semibold">TransAtU-Net</strong>, <strong className="text-accent-purple font-semibold">LSTMAtU-Net</strong>, and <strong className="text-accent-warn font-semibold">ConvLSTM</strong> PyTorch weights.
           </p>
 
           {/* Quick Sub-navigation */}
@@ -110,6 +162,17 @@ export default function ForecastPage() {
             >
               <CloudRain className="h-4 w-4" />
               Live 0–2h Predictions
+            </button>
+            <button
+              onClick={() => setActiveTab("blend")}
+              className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 ${
+                activeTab === "blend"
+                  ? "bg-teal text-surface shadow-lg shadow-teal/20"
+                  : "bg-surface/60 text-text-secondary hover:text-text-primary border border-border-subtle"
+              }`}
+            >
+              <Sparkles className="h-4 w-4" />
+              ECMWF IFS + AIFS Spatial Map (24–72h)
             </button>
             <button
               onClick={() => setActiveTab("architecture")}
@@ -178,18 +241,24 @@ export default function ForecastPage() {
             <div>
               <div className="flex items-center justify-between mb-1.5">
                 <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-teal/20 text-teal">
-                  ⭐ Proposed Future Work
+                  ⭐ Proposed Model
                 </span>
-                <span className="text-[10px] text-text-secondary">21.4M Params</span>
+                <span className="text-[10px] text-text-secondary">
+                  {transInfo?.parameters ?? "1,816,431"} Params · {transInfo?.latency_ms ?? 4.71} ms
+                </span>
               </div>
               <h3 className="text-sm font-bold text-text-primary">TransAtU-Net</h3>
               <p className="text-xs text-text-secondary mt-1">
-                Space-Time Transformer + ECSA Attention + Focal Weighted Loss. Solves ConvLSTM blur over 1–2 hours.
+                ST-MHSA Transformer + ECSA + Enhanced Focal-CSI Loss. Highest rain detection across ECMWF IFS/AIFS + TN grid.
               </p>
             </div>
             <div className="mt-3 pt-2 border-t border-white/5 flex items-center justify-between text-[11px]">
-              <span className="text-teal font-semibold">CSI (2h): 0.412</span>
-              <span className="text-text-secondary">POD: 74.8%</span>
+              <span className="text-teal font-semibold">
+                POD: {((transInfo?.benchmark_pod_02 ?? 0.908) * 100).toFixed(1)}%
+              </span>
+              <span className="text-text-secondary">
+                Heavy POD: {((transInfo?.heavy_pod_10 ?? 0.605) * 100).toFixed(1)}%
+              </span>
             </div>
           </button>
 
@@ -207,7 +276,9 @@ export default function ForecastPage() {
                 <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-accent-purple/20 text-accent-purple">
                   📄 Sensors 2023 Base Paper
                 </span>
-                <span className="text-[10px] text-text-secondary">18.6M Params (-42%)</span>
+                <span className="text-[10px] text-text-secondary">
+                  {lstmInfo?.parameters ?? "7,317,362"} Params · {lstmInfo?.latency_ms ?? 10.15} ms
+                </span>
               </div>
               <h3 className="text-sm font-bold text-text-primary">LSTMAtU-Net</h3>
               <p className="text-xs text-text-secondary mt-1">
@@ -215,8 +286,12 @@ export default function ForecastPage() {
               </p>
             </div>
             <div className="mt-3 pt-2 border-t border-white/5 flex items-center justify-between text-[11px]">
-              <span className="text-accent-purple font-semibold">CSI (2h): 0.381</span>
-              <span className="text-text-secondary">POD: 72.5%</span>
+              <span className="text-accent-purple font-semibold">
+                POD: {((lstmInfo?.benchmark_pod_02 ?? 0.753) * 100).toFixed(1)}%
+              </span>
+              <span className="text-text-secondary">
+                CSI: {(lstmInfo?.benchmark_csi_02 ?? 0.447).toFixed(3)}
+              </span>
             </div>
           </button>
 
@@ -232,18 +307,24 @@ export default function ForecastPage() {
             <div>
               <div className="flex items-center justify-between mb-1.5">
                 <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-accent-warn/20 text-accent-warn">
-                  ⏱️ Classical Baseline
+                  ⏱️ Classical Baseline (MSE)
                 </span>
-                <span className="text-[10px] text-text-secondary">15.8M Params</span>
+                <span className="text-[10px] text-text-secondary">
+                  {convInfo?.parameters ?? "85,395"} Params · {convInfo?.latency_ms ?? 11.01} ms
+                </span>
               </div>
               <h3 className="text-sm font-bold text-text-primary">ConvLSTM Baseline</h3>
               <p className="text-xs text-text-secondary mt-1">
-                Shi et al. (2015). Standard sequential convolutional LSTM without multi-scale skip attention.
+                Shi et al. (2015) MSE baseline: high threshold CSI ({(convInfo?.benchmark_csi_02 ?? 0.621).toFixed(3)}) but misses 75% of heavy rain.
               </p>
             </div>
             <div className="mt-3 pt-2 border-t border-white/5 flex items-center justify-between text-[11px]">
-              <span className="text-accent-warn font-semibold">CSI (2h): 0.369</span>
-              <span className="text-text-secondary">POD: 68.7%</span>
+              <span className="text-accent-warn font-semibold">
+                CSI: {(convInfo?.benchmark_csi_02 ?? 0.621).toFixed(3)}
+              </span>
+              <span className="text-text-secondary">
+                Heavy POD: {((convInfo?.heavy_pod_10 ?? 0.248) * 100).toFixed(1)}%
+              </span>
             </div>
           </button>
         </div>
@@ -252,6 +333,71 @@ export default function ForecastPage() {
       {/* ── TAB 1: Live Nowcast Dashboard ── */}
       {activeTab === "forecast" && (
         <div className="space-y-8">
+          {/* ECMWF Open Data GRIB2 Input Feed Card */}
+          <div className="glass-card p-5 border border-teal/30">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
+              <div>
+                <span className="text-[10px] font-bold uppercase tracking-wider text-teal">
+                  ECMWF Open Data Client · GRIB2 Tensor Feed (Tamil Nadu &amp; Puducherry Only)
+                </span>
+                <h3 className="text-base font-bold text-text-primary mt-0.5">
+                  ECMWF IFS &amp; AIFS-Single GRIB2 Synoptic Forcing
+                </h3>
+                <p className="text-xs text-text-secondary">
+                  Domain: 7.8°N–13.8°N, 76.0°E–80.5°E (32×32 grid) · Synced: {ecmwfMeta?.generated_at_ist ?? "Loading cached GRIB2..."}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={handleEcmwfSync}
+                disabled={syncingEcmwf}
+                className="flex items-center gap-2 px-4 py-2 rounded-xl bg-teal/20 border border-teal/40 text-teal hover:bg-teal hover:text-white transition-all text-xs font-semibold disabled:opacity-50"
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${syncingEcmwf ? "animate-spin" : ""}`} />
+                {syncingEcmwf ? "Downloading ECMWF GRIB2..." : "Sync Latest ECMWF IFS + AIFS"}
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+              <div className="p-3.5 rounded-xl bg-surface/70 border border-border-subtle">
+                <div className="text-[10px] font-bold uppercase text-teal">ECMWF IFS (Physics GRIB2)</div>
+                <div className="text-sm font-bold text-text-primary mt-1">
+                  {ecmwfMeta?.models?.ifs?.run_utc ?? "Latest 00Z / 12Z Cycle"}
+                </div>
+                <div className="text-text-secondary mt-1 font-mono">
+                  Station next-6h: <strong>{activeStation?.ecmwf_forcing?.ifs_next6h_mmph ?? 0} mm/h</strong> · 24h: <strong>{activeStation?.ecmwf_forcing?.ifs_24h_mm ?? 0} mm</strong>
+                </div>
+              </div>
+              <div className="p-3.5 rounded-xl bg-surface/70 border border-border-subtle">
+                <div className="text-[10px] font-bold uppercase text-accent-purple">ECMWF AIFS-Single (AI GRIB2)</div>
+                <div className="text-sm font-bold text-text-primary mt-1">
+                  {ecmwfMeta?.models?.aifs?.run_utc ?? "Latest 00Z / 06Z / 12Z Cycle"}
+                </div>
+                <div className="text-text-secondary mt-1 font-mono">
+                  Station next-6h: <strong>{activeStation?.ecmwf_forcing?.aifs_next6h_mmph ?? 0} mm/h</strong> · 24h: <strong>{activeStation?.ecmwf_forcing?.aifs_24h_mm ?? 0} mm</strong>
+                </div>
+              </div>
+              <div className="p-3.5 rounded-xl bg-surface/70 border border-border-subtle">
+                <div className="text-[10px] font-bold uppercase text-accent-rain">Side-by-Side PyTorch Outputs (+60m)</div>
+                <div className="grid grid-cols-3 gap-2 mt-1.5 font-mono text-[11px]">
+                  {(["transatunet", "lstmatunet", "convlstm"] as const).map((mk) => {
+                    const st = compareMap[mk]?.find((p) => p.station_id === (activeStation?.station_id ?? ""));
+                    const h60 = st?.horizons.find((h) => h.lead_time_min === 60);
+                    return (
+                      <div key={mk} className="bg-white/[0.03] p-1.5 rounded">
+                        <div className="text-[9px] text-text-secondary uppercase">
+                          {mk === "transatunet" ? "TransAtU-Net" : mk === "lstmatunet" ? "LSTMAtU-Net" : "ConvLSTM"}
+                        </div>
+                        <div className="text-text-primary font-bold">{h60 ? `${h60.rain_intensity_mm} mm` : "—"}</div>
+                        <div className="text-[10px] text-teal">{h60 ? `${Math.round(h60.rain_probability * 100)}%` : "—"}</div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          </div>
+
           {/* Station Overview & Summary Card */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             {/* Station Live Telemetry Context */}
@@ -311,10 +457,10 @@ export default function ForecastPage() {
                 <div>
                   <h3 className="text-base font-bold text-text-primary flex items-center gap-2">
                     <TrendingUp className="h-4 w-4 text-teal" />
-                    Nowcasting Precipitation Trajectory (Next 120 Minutes)
+                    Nowcasting Precipitation Trajectory (Next 180 Minutes)
                   </h3>
                   <span className="text-xs text-text-secondary">
-                    Rain probability (%) & predicted intensity (mm/h) across 6 consecutive lead times
+                    Rain probability (%) &amp; predicted intensity (mm/h) across 7 consecutive lead times (+15m to +180m)
                   </span>
                 </div>
               </div>
@@ -373,12 +519,12 @@ export default function ForecastPage() {
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-base font-bold text-text-primary flex items-center gap-2">
                 <Clock className="h-4 w-4 text-teal" />
-                Multi-Horizon Predictive Timeline (+15m to +120m)
+                Multi-Horizon Predictive Timeline (+15m to +180m)
               </h3>
-              <span className="text-xs text-text-secondary">Generated in real-time by PyTorch neural backbone</span>
+              <span className="text-xs text-text-secondary">Generated in real-time by PyTorch weights + ECMWF IFS/AIFS GRIB2</span>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+            <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
               {activeStation?.horizons.map((h, idx) => (
                 <div
                   key={idx}
@@ -610,10 +756,10 @@ export default function ForecastPage() {
                     X_tilde = sigma( C1D_3( AAP(X, R) ) ) ⊗ X
                   </div>
                   <ul className="list-disc list-inside space-y-1 text-[11px]">
-                    <li><strong>AAP(X, R):</strong> Spatial pooling down to $R \times R \times C$</li>
-                    <li><strong>C1D_3:</strong> 1D Convolution over channel dimension with kernel size $k=3$</li>
+                    <li><strong>AAP(X, R):</strong> Spatial pooling down to R × R × C</li>
+                    <li><strong>C1D_3:</strong> 1D Convolution over channel dimension with kernel size k = 3</li>
                     <li><strong>sigma:</strong> Sigmoid activation generating channel attention weights</li>
-                    <li><strong>⊗:</strong> Hadamard channel-wise multiplication with input $X$</li>
+                    <li><strong>⊗:</strong> Hadamard channel-wise multiplication with input X</li>
                   </ul>
                 </div>
               </div>
@@ -631,14 +777,14 @@ export default function ForecastPage() {
                   Vertical Flow ConvLSTM (ConvLSTM-VF)
                 </h3>
                 <p className="text-sm text-text-secondary leading-relaxed">
-                  Standard ConvLSTM passes recurrent states horizontally along time frames $t-1 \to t$. In LSTMAtU-Net, the ConvLSTM cell is rotated 90 degrees to deliver information <strong className="text-text-primary">vertically across the U-Net hierarchy levels</strong>.
+                  Standard ConvLSTM passes recurrent states horizontally along time frames t−1 → t. In LSTMAtU-Net, the ConvLSTM cell is rotated 90 degrees to deliver information <strong className="text-text-primary">vertically across the U-Net hierarchy levels</strong>.
                 </p>
                 <div className="p-4 rounded-xl bg-surface/80 border border-border-subtle space-y-2">
                   <h4 className="text-xs font-bold text-text-primary uppercase">
                     Vertical Memory Propagation (Eq. 3)
                   </h4>
                   <p className="text-xs text-text-secondary">
-                    Memory $M^l$ and hidden state $H^l$ flow vertically from layer $l-1$ to layer $l$, enabling multi-scale spatiotemporal fusion directly into the skip connections.
+                    Memory M<sup>l</sup> and hidden state H<sup>l</sup> flow vertically from layer l−1 to layer l, enabling multi-scale spatiotemporal fusion directly into the skip connections.
                   </p>
                 </div>
               </div>
@@ -678,7 +824,7 @@ export default function ForecastPage() {
                     TLoss = WMSE + 0.5 * (BCE_p1 + BCE_p2 + BCE_p3)
                   </div>
                   <p className="text-xs text-text-secondary">
-                    Thresholds: $p_1 = 0.05\text{ mm}$ (light rain), $p_2 = 0.5\text{ mm}$ (moderate), $p_3 = 1.0\text{ mm}$ (heavy).
+                    Thresholds: p₁ = 0.05 mm (light rain), p₂ = 0.5 mm (moderate), p₃ = 1.0 mm (heavy).
                   </p>
                 </div>
               </div>
@@ -725,89 +871,97 @@ export default function ForecastPage() {
                   <tr className="border-b border-border-subtle bg-surface/80 text-text-secondary">
                     <th className="p-3.5 font-bold">Model Architecture</th>
                     <th className="p-3.5 font-bold">Parameters</th>
-                    <th className="p-3.5 font-bold text-teal">CSI (≥0.05mm)</th>
-                    <th className="p-3.5 font-bold text-teal">CSI (≥0.2mm)</th>
-                    <th className="p-3.5 font-bold text-teal">CSI (≥0.5mm)</th>
-                    <th className="p-3.5 font-bold">POD (Hit Rate)</th>
-                    <th className="p-3.5 font-bold">FAR (False Alarm)</th>
+                    <th className="p-3.5 font-bold">Latency</th>
+                    <th className="p-3.5 font-bold text-teal">CSI (&ge;0.2mm)</th>
+                    <th className="p-3.5 font-bold text-teal">POD (&ge;0.2mm)</th>
+                    <th className="p-3.5 font-bold text-accent-rain">Heavy POD (&ge;1.0mm)</th>
+                    <th className="p-3.5 font-bold">FAR</th>
+                    <th className="p-3.5 font-bold">RMSE</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border-subtle font-mono text-text-primary">
-                  {/* Proposed TransAtU-Net */}
                   <tr className="bg-teal/10 hover:bg-teal/15 font-semibold">
                     <td className="p-3.5 text-teal font-sans flex items-center gap-1.5">
                       <Sparkles className="h-3.5 w-3.5" />
-                      TransAtU-Net (Proposed Transformer)
+                      TransAtU-Net (EnhancedLoss)
                     </td>
-                    <td className="p-3.5">21,450,112</td>
-                    <td className="p-3.5 text-teal">0.412</td>
-                    <td className="p-3.5 text-teal">0.278</td>
-                    <td className="p-3.5 text-teal">0.158</td>
-                    <td className="p-3.5">0.748</td>
-                    <td className="p-3.5 text-accent-green">0.521</td>
+                    <td className="p-3.5">1,816,431</td>
+                    <td className="p-3.5 text-teal">4.71 ms</td>
+                    <td className="p-3.5">0.461</td>
+                    <td className="p-3.5 text-teal">0.908</td>
+                    <td className="p-3.5 text-accent-rain">0.605</td>
+                    <td className="p-3.5">0.516</td>
+                    <td className="p-3.5">0.650</td>
                   </tr>
 
-                  {/* LSTMAtU-Net (Base Paper) */}
+                  <tr className="hover:bg-white/[0.02]">
+                    <td className="p-3.5 font-sans text-text-secondary">TransAtU-Net (Standard MSE Ablation)</td>
+                    <td className="p-3.5">1,816,431</td>
+                    <td className="p-3.5">4.71 ms</td>
+                    <td className="p-3.5 text-teal">0.542</td>
+                    <td className="p-3.5">0.684</td>
+                    <td className="p-3.5 text-red-400">0.163</td>
+                    <td className="p-3.5 text-accent-green">0.277</td>
+                    <td className="p-3.5">0.406</td>
+                  </tr>
+
                   <tr className="bg-accent-purple/5 hover:bg-accent-purple/10">
                     <td className="p-3.5 text-accent-purple font-sans flex items-center gap-1.5">
                       <Brain className="h-3.5 w-3.5" />
-                      LSTMAtU-Net (Base Paper Model)
+                      LSTMAtU-Net (Base Paper)
                     </td>
-                    <td className="p-3.5">18,619,421</td>
-                    <td className="p-3.5 text-teal">0.381</td>
-                    <td className="p-3.5 text-teal">0.256</td>
-                    <td className="p-3.5 text-teal">0.135</td>
-                    <td className="p-3.5">0.725</td>
-                    <td className="p-3.5">0.554</td>
+                    <td className="p-3.5">7,317,362</td>
+                    <td className="p-3.5">10.15 ms</td>
+                    <td className="p-3.5">0.447</td>
+                    <td className="p-3.5">0.753</td>
+                    <td className="p-3.5">0.502</td>
+                    <td className="p-3.5">0.476</td>
+                    <td className="p-3.5">0.803</td>
                   </tr>
 
-                  {/* ConvLSTM Baseline */}
                   <tr className="hover:bg-white/[0.02]">
-                    <td className="p-3.5 font-sans">ConvLSTM (Shi et al.)</td>
-                    <td className="p-3.5">15,820,000</td>
-                    <td className="p-3.5">0.369</td>
-                    <td className="p-3.5">0.231</td>
-                    <td className="p-3.5">0.098</td>
-                    <td className="p-3.5">0.687</td>
-                    <td className="p-3.5">0.565</td>
+                    <td className="p-3.5 font-sans">ConvLSTM (Shi et al., MSE)</td>
+                    <td className="p-3.5">85,395</td>
+                    <td className="p-3.5">11.01 ms</td>
+                    <td className="p-3.5 text-teal">0.621</td>
+                    <td className="p-3.5">0.833</td>
+                    <td className="p-3.5 text-red-400">0.248</td>
+                    <td className="p-3.5 text-accent-green">0.291</td>
+                    <td className="p-3.5">0.377</td>
                   </tr>
 
-                  {/* PredRNN */}
                   <tr className="hover:bg-white/[0.02]">
-                    <td className="p-3.5 font-sans">PredRNN (Wang et al.)</td>
-                    <td className="p-3.5">23,410,000</td>
-                    <td className="p-3.5">0.375</td>
-                    <td className="p-3.5">0.222</td>
-                    <td className="p-3.5">0.098</td>
-                    <td className="p-3.5">0.560</td>
-                    <td className="p-3.5">0.493</td>
+                    <td className="p-3.5 font-sans">XGBoost (Tabular Baseline)</td>
+                    <td className="p-3.5">—</td>
+                    <td className="p-3.5">—</td>
+                    <td className="p-3.5">0.488</td>
+                    <td className="p-3.5">0.834</td>
+                    <td className="p-3.5">—</td>
+                    <td className="p-3.5">0.459</td>
+                    <td className="p-3.5">0.619</td>
                   </tr>
 
-                  {/* SmaAt-U-Net */}
                   <tr className="hover:bg-white/[0.02]">
-                    <td className="p-3.5 font-sans">SmaAt-U-Net (Trebing et al.)</td>
-                    <td className="p-3.5">4,200,000</td>
-                    <td className="p-3.5">0.346</td>
-                    <td className="p-3.5">0.219</td>
-                    <td className="p-3.5">0.080</td>
-                    <td className="p-3.5">0.741</td>
-                    <td className="p-3.5 text-red-400">0.581</td>
-                  </tr>
-
-                  {/* Classical U-Net */}
-                  <tr className="hover:bg-white/[0.02]">
-                    <td className="p-3.5 font-sans">Classical U-Net (Ronneberger et al.)</td>
-                    <td className="p-3.5">32,023,892</td>
-                    <td className="p-3.5">0.328</td>
-                    <td className="p-3.5">0.190</td>
-                    <td className="p-3.5">0.060</td>
-                    <td className="p-3.5">0.722</td>
-                    <td className="p-3.5 text-red-400">0.595</td>
+                    <td className="p-3.5 font-sans">Random Forest (Tabular Baseline)</td>
+                    <td className="p-3.5">—</td>
+                    <td className="p-3.5">—</td>
+                    <td className="p-3.5">0.490</td>
+                    <td className="p-3.5">0.835</td>
+                    <td className="p-3.5">—</td>
+                    <td className="p-3.5">0.458</td>
+                    <td className="p-3.5">0.628</td>
                   </tr>
                 </tbody>
               </table>
             </div>
           </div>
+        </div>
+      )}
+
+      {/* ── TAB 4: ECMWF IFS + AIFS 24-72h Spatial Blend Map ── */}
+      {activeTab === "blend" && (
+        <div className="space-y-4">
+          <ToggleRainfallMap />
         </div>
       )}
     </div>

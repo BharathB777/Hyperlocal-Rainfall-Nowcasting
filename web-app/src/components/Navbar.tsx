@@ -9,12 +9,20 @@ import {
   BookOpen,
   Activity,
   Brain,
+  Radio,
+  MessageSquare,
+  Sun,
+  Thermometer,
 } from "lucide-react";
 
 const NAV_ITEMS = [
   { href: "/", label: "Home", icon: Cloud },
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { href: "/radar", label: "Live Radar", icon: Radio },
+  { href: "/temperature", label: "Temperature", icon: Thermometer },
   { href: "/forecast", label: "AI Nowcast", icon: Brain },
+  { href: "/mazhai-kelvi", label: "Mazhai Kelvi", icon: MessageSquare },
+  { href: "/veyil-guide", label: "Veyil Guide", icon: Sun },
   { href: "/blog", label: "Blog", icon: BookOpen },
 ];
 

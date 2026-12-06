@@ -1,0 +1,266 @@
+{
+  "off_results": [
+    {
+      "offset": 0,
+      "N_wet": 22,
+      "pod_raw": {
+        "LSTMAtU-Net_Deb": 0.010324478149414062,
+        "ConvLSTM_Raw": 0.32188434536878685,
+        "OpticalFlow": 0.1219318822525683,
+        "Persistence": 0.1219318822525683
+      },
+      "pod_holm": {
+        "LSTMAtU-Net_Deb": 0.04129791259765625,
+        "OpticalFlow": 0.36579564675770493,
+        "Persistence": 0.36579564675770493,
+        "ConvLSTM_Raw": 0.36579564675770493
+      },
+      "rmse_raw": {
+        "LSTMAtU-Net_Deb": 0.032894134521484375,
+        "ConvLSTM_Raw": 8.058547973632812e-05,
+        "OpticalFlow": 9.059906005859375e-06,
+        "Persistence": 9.059906005859375e-06
+      },
+      "rmse_holm": {
+        "OpticalFlow": 3.62396240234375e-05,
+        "Persistence": 3.62396240234375e-05,
+        "ConvLSTM_Raw": 0.00016117095947265625,
+        "LSTMAtU-Net_Deb": 0.032894134521484375
+      }
+    },
+    {
+      "offset": 1,
+      "N_wet": 22,
+      "pod_raw": {
+        "LSTMAtU-Net_Deb": 0.018674874007415902,
+        "ConvLSTM_Raw": 0.29542405582364173,
+        "OpticalFlow": 1.0,
+        "Persistence": 1.0
+      },
+      "pod_holm": {
+        "LSTMAtU-Net_Deb": 0.07469949602966361,
+        "ConvLSTM_Raw": 0.8862721674709252,
+        "OpticalFlow": 1.0,
+        "Persistence": 1.0
+      },
+      "rmse_raw": {
+        "LSTMAtU-Net_Deb": 0.0005044937133789062,
+        "ConvLSTM_Raw": 4.76837158203125e-07,
+        "OpticalFlow": 4.76837158203125e-07,
+        "Persistence": 4.76837158203125e-07
+      },
+      "rmse_holm": {
+        "ConvLSTM_Raw": 1.9073486328125e-06,
+        "OpticalFlow": 1.9073486328125e-06,
+        "Persistence": 1.9073486328125e-06,
+        "LSTMAtU-Net_Deb": 0.0005044937133789062
+      }
+    },
+    {
+      "offset": 2,
+      "N_wet": 23,
+      "pod_raw": {
+        "LSTMAtU-Net_Deb": 0.01570686359758342,
+        "ConvLSTM_Raw": 0.04955245211417103,
+        "OpticalFlow": 0.0792146188362769,
+        "Persistence": 0.0792146188362769
+      },
+      "pod_holm": {
+        "LSTMAtU-Net_Deb": 0.06282745439033369,
+        "ConvLSTM_Raw": 0.1486573563425131,
+        "OpticalFlow": 0.1584292376725538,
+        "Persistence": 0.1584292376725538
+      },
+      "rmse_raw": {
+        "LSTMAtU-Net_Deb": 0.006032705307006836,
+        "ConvLSTM_Raw": 2.6226043701171875e-05,
+        "OpticalFlow": 0.0009758472442626953,
+        "Persistence": 0.0009758472442626953
+      },
+      "rmse_holm": {
+        "ConvLSTM_Raw": 0.0001049041748046875,
+        "OpticalFlow": 0.002927541732788086,
+        "Persistence": 0.002927541732788086,
+        "LSTMAtU-Net_Deb": 0.006032705307006836
+      }
+    },
+    {
+      "offset": 3,
+      "N_wet": 26,
+      "pod_raw": {
+        "LSTMAtU-Net_Deb": 0.08240265417868645,
+        "ConvLSTM_Raw": 0.2586348521835137,
+        "OpticalFlow": 0.3944570025144395,
+        "Persistence": 0.3944570025144395
+      },
+      "pod_holm": {
+        "LSTMAtU-Net_Deb": 0.3296106167147458,
+        "ConvLSTM_Raw": 0.775904556550541,
+        "OpticalFlow": 0.788914005028879,
+        "Persistence": 0.788914005028879
+      },
+      "rmse_raw": {
+        "LSTMAtU-Net_Deb": 0.0016040503978729248,
+        "ConvLSTM_Raw": 2.086162567138672e-07,
+        "OpticalFlow": 5.662441253662109e-07,
+        "Persistence": 5.662441253662109e-07
+      },
+      "rmse_holm": {
+        "ConvLSTM_Raw": 8.344650268554688e-07,
+        "OpticalFlow": 1.6987323760986328e-06,
+        "Persistence": 1.6987323760986328e-06,
+        "LSTMAtU-Net_Deb": 0.0016040503978729248
+      }
+    },
+    {
+      "offset": 4,
+      "N_wet": 27,
+      "pod_raw": {
+        "LSTMAtU-Net_Deb": 0.17024139590961385,
+        "ConvLSTM_Raw": 0.9544221046749141,
+        "OpticalFlow": 0.023970381546002548,
+        "Persistence": 0.023970381546002548
+      },
+      "pod_holm": {
+        "OpticalFlow": 0.09588152618401019,
+        "Persistence": 0.09588152618401019,
+        "LSTMAtU-Net_Deb": 0.3404827918192277,
+        "ConvLSTM_Raw": 0.9544221046749141
+      },
+      "rmse_raw": {
+        "LSTMAtU-Net_Deb": 0.002707734704017639,
+        "ConvLSTM_Raw": 2.2083520889282227e-05,
+        "OpticalFlow": 0.00014278292655944824,
+        "Persistence": 0.00014278292655944824
+      },
+      "rmse_holm": {
+        "ConvLSTM_Raw": 8.83340835571289e-05,
+        "OpticalFlow": 0.0004283487796783447,
+        "Persistence": 0.0004283487796783447,
+        "LSTMAtU-Net_Deb": 0.002707734704017639
+      }
+    },
+    {
+      "offset": 5,
+      "N_wet": 26,
+      "pod_raw": {
+        "LSTMAtU-Net_Deb": 0.29044639432372954,
+        "ConvLSTM_Raw": 0.7264845348540796,
+        "OpticalFlow": 0.05269826058098816,
+        "Persistence": 0.05269826058098816
+      },
+      "pod_holm": {
+        "OpticalFlow": 0.21079304232395263,
+        "Persistence": 0.21079304232395263,
+        "LSTMAtU-Net_Deb": 0.5808927886474591,
+        "ConvLSTM_Raw": 0.7264845348540796
+      },
+      "rmse_raw": {
+        "LSTMAtU-Net_Deb": 0.0024107694625854492,
+        "ConvLSTM_Raw": 2.6941299438476562e-05,
+        "OpticalFlow": 6.031990051269531e-05,
+        "Persistence": 6.031990051269531e-05
+      },
+      "rmse_holm": {
+        "ConvLSTM_Raw": 0.00010776519775390625,
+        "OpticalFlow": 0.00018095970153808594,
+        "Persistence": 0.00018095970153808594,
+        "LSTMAtU-Net_Deb": 0.0024107694625854492
+      }
+    },
+    {
+      "offset": 6,
+      "N_wet": 25,
+      "pod_raw": {
+        "LSTMAtU-Net_Deb": 0.06660810358411856,
+        "ConvLSTM_Raw": 0.1396220006654894,
+        "OpticalFlow": 0.03863248475560448,
+        "Persistence": 0.03863248475560448
+      },
+      "pod_holm": {
+        "OpticalFlow": 0.15452993902241793,
+        "Persistence": 0.15452993902241793,
+        "LSTMAtU-Net_Deb": 0.15452993902241793,
+        "ConvLSTM_Raw": 0.15452993902241793
+      },
+      "rmse_raw": {
+        "LSTMAtU-Net_Deb": 0.03180783987045288,
+        "ConvLSTM_Raw": 3.814697265625e-05,
+        "OpticalFlow": 2.2113323211669922e-05,
+        "Persistence": 1.233816146850586e-05
+      },
+      "rmse_holm": {
+        "Persistence": 4.935264587402344e-05,
+        "OpticalFlow": 6.633996963500977e-05,
+        "ConvLSTM_Raw": 7.62939453125e-05,
+        "LSTMAtU-Net_Deb": 0.03180783987045288
+      }
+    },
+    {
+      "offset": 7,
+      "N_wet": 25,
+      "pod_raw": {
+        "LSTMAtU-Net_Deb": 0.030365113315399057,
+        "ConvLSTM_Raw": 0.7577599676939444,
+        "OpticalFlow": 0.33915541347158473,
+        "Persistence": 0.33915541347158473
+      },
+      "pod_holm": {
+        "LSTMAtU-Net_Deb": 0.12146045326159623,
+        "OpticalFlow": 1.0,
+        "Persistence": 1.0,
+        "ConvLSTM_Raw": 1.0
+      },
+      "rmse_raw": {
+        "LSTMAtU-Net_Deb": 0.006129205226898193,
+        "ConvLSTM_Raw": 2.562999725341797e-06,
+        "OpticalFlow": 0.00018787384033203125,
+        "Persistence": 0.00016230344772338867
+      },
+      "rmse_holm": {
+        "ConvLSTM_Raw": 1.0251998901367188e-05,
+        "Persistence": 0.000486910343170166,
+        "OpticalFlow": 0.000486910343170166,
+        "LSTMAtU-Net_Deb": 0.006129205226898193
+      }
+    },
+    {
+      "offset": 8,
+      "N_wet": 22,
+      "pod_raw": {
+        "LSTMAtU-Net_Deb": 0.08592386002788616,
+        "ConvLSTM_Raw": 0.2471446025403431,
+        "OpticalFlow": 0.6012127057398096,
+        "Persistence": 0.6012127057398096
+      },
+      "pod_holm": {
+        "LSTMAtU-Net_Deb": 0.3436954401115446,
+        "ConvLSTM_Raw": 0.7414338076210293,
+        "OpticalFlow": 1.0,
+        "Persistence": 1.0
+      },
+      "rmse_raw": {
+        "LSTMAtU-Net_Deb": 0.027535438537597656,
+        "ConvLSTM_Raw": 9.059906005859375e-06,
+        "OpticalFlow": 1.1920928955078125e-05,
+        "Persistence": 1.1920928955078125e-05
+      },
+      "rmse_holm": {
+        "ConvLSTM_Raw": 3.62396240234375e-05,
+        "OpticalFlow": 3.62396240234375e-05,
+        "Persistence": 3.62396240234375e-05,
+        "LSTMAtU-Net_Deb": 0.027535438537597656
+      }
+    }
+  ],
+  "pod_lstm_holm_lt05": 1,
+  "pod_lstm_holm_range": [
+    0.04129791259765625,
+    0.5808927886474591
+  ],
+  "rmse_lstm_holm_lt05": 9,
+  "rmse_lstm_holm_range": [
+    0.0005044937133789062,
+    0.032894134521484375
+  ]
+}

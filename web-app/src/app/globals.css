@@ -192,3 +192,8 @@ body {
   background: var(--teal);
   color: var(--text-primary);
 }
+
+/* ── Leaflet focus ring suppression ───────────────────────────────── */
+.leaflet-container .leaflet-interactive:focus {
+  outline: none !important;
+}

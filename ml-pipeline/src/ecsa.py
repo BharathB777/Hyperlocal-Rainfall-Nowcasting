@@ -14,11 +14,12 @@ import torch.nn as nn
 
 class ECSAModule(nn.Module):
     """
-    Efficient Channel and Space Attention (ECSA) Module.
-    
-    Formula:
-        X_tilde = sigma(C1D_3(AAP(X, R))) * X
-    
+    Efficient Channel and Space Attention (ECSA) Module (Geng et al., Sensors 2023).
+
+    Implementation note: AdaptiveAvgPool2d(R, R) followed by spatial mean pooling over
+    (-2, -1) reduces the R x R spatial descriptor to a per-channel vector prior to 1D
+    channel convolution (kernel_size=3), behaving functionally similarly to ECA-Net.
+
     Args:
         channels (int): Number of input/output channels.
         spatial_scale (int): Target pooling resolution R (e.g., 16, 8, 4, 2, 1).

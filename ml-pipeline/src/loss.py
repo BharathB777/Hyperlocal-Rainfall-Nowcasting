@@ -70,16 +70,17 @@ class BasePaperTLoss(nn.Module):
 
 class EnhancedWeightedNowcastLoss(nn.Module):
     """
-    Advanced Weighted Loss extending the base paper's future research scope:
-    - Dynamic heavy-rain penalty (Focal-style modulating factor)
-    - Critical Success Index (CSI) differentiable approximation
-    - Prevents model collapse to low-intensity blur.
+    Intensity-Weighted MSE + Differentiable Soft-CSI Loss.
+    Combines capped exponential rainfall intensity weighting exp(min(0.75 * y, 5.0))
+    with a multi-threshold soft Critical Success Index (CSI) surrogate
+    using sharp sigmoid (k = 10.0) across tau in {0.05, 0.2, 0.5, 1.0} mm.
+    Note: Does not apply a (1 - p)^gamma focal modulating factor in forward().
     """
-    def __init__(self, thresholds=(0.05, 0.2, 0.5, 1.0), alpha=0.5, gamma=1.5, eps=1e-7):
+    def __init__(self, thresholds=(0.05, 0.2, 0.5, 1.0), alpha=0.5, sharpness=10.0, eps=1e-7):
         super().__init__()
         self.thresholds = thresholds
         self.alpha = alpha
-        self.gamma = gamma
+        self.sharpness = sharpness
         self.eps = eps
 
     def forward(self, y_pred: torch.Tensor, y_true: torch.Tensor) -> torch.Tensor:
@@ -90,7 +91,7 @@ class EnhancedWeightedNowcastLoss(nn.Module):
         # Soft CSI Loss approximation across rainfall categories
         csi_loss_total = 0.0
         for th in self.thresholds:
-            p_pred = torch.sigmoid(10.0 * (y_pred - th))  # sharp sigmoid proxy
+            p_pred = torch.sigmoid(self.sharpness * (y_pred - th))  # sharp sigmoid proxy
             p_true = (y_true > th).float()
             
             tp = torch.sum(p_pred * p_true)

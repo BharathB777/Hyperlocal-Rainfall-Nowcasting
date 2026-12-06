@@ -24,9 +24,7 @@ env/
 venv/
 .venv/
 ENV/
-build/
 develop-eggs/
-dist/
 downloads/
 eggs/
 .eggs/
@@ -70,5 +68,38 @@ Desktop.ini
 *.swp
 *.swo
 
-# ── Temporary Extraction Folders ──────────────────────────────
+# ── Reports, Presentations, Paper Generators & Non-Code Docs ──
+*.docx
+*.pdf
+*.pptx
+Literature survey papers/
+Phase 1 reports - Bharath/
+report_images/
+ppt_images/
+word/
 _template_extracted/
+ieee_figures/
+generate_ieee_paper.py
+ml-pipeline/src/generate_ieee_figures.py
+generate_abstract_sheet.py
+render_poster_preview.py
+IEEE_Journal_Paper_TransAtUNet.*
+Project brief.md
+PROJECT_EXECUTION_DETAILS.txt
+Project_Abstract_*
+hyperlocal_nowcasting_methodology.png
+build_full_graph.py
+graph.json
+GRAPH_TREE.html
+graphify-out/
+**/AGENTS.md
+**/CLAUDE.md
+ml-pipeline/scratch/
+
+# ── Runtime Caches, Large Datasets & Checkpoints ───────────────
+rainnow_data/daily/
+rainnow_data/grib/
+rainnow_data/nowcast/
+rainnow_data/radar/
+ml-pipeline/data/*.csv
+ml-pipeline/checkpoints/*.pt

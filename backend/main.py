@@ -19,6 +19,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, JSONResponse
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from apscheduler.triggers.interval import IntervalTrigger
+from apscheduler.triggers.cron import CronTrigger
 
 from config import get_settings
 from database import create_tables
@@ -52,9 +53,17 @@ async def lifespan(app: FastAPI):
     logger.info("⏳ Backfilling 24-48h historical time-series telemetry...")
     await backfill_history()
 
-    # 3. Ingest latest live snapshot
+    # 3. Ingest latest live snapshot & initial automated blog bulletin
     logger.info("🔄 Running initial live data ingestion...")
     await run_ingestion()
+
+    try:
+        from database import AsyncSessionLocal
+        from social_sync import sync_social_posts
+        async with AsyncSessionLocal() as db:
+            await sync_social_posts(db)
+    except Exception as exc:
+        logger.warning("Initial blog dispatch sync skipped: %s", exc)
 
     # 4. Schedule high-frequency periodic ingestion (every 60s for PWS)
     scheduler.add_job(
@@ -64,8 +73,80 @@ async def lifespan(app: FastAPI):
         name="Weather Data Ingestion",
         replace_existing=True,
     )
+
+    # 5. Automate ECMWF Open Data GRIB2 downloads after every 00Z, 06Z, 12Z & 18Z cycle
+    async def scheduled_ecmwf_sync():
+        try:
+            import sys
+            from pathlib import Path
+            ml_src = str(Path(__file__).resolve().parent.parent / "ml-pipeline" / "src")
+            if ml_src not in sys.path:
+                sys.path.insert(0, ml_src)
+            from ecmwf_downloader import ensure_ecmwf_tn_data
+            res = await asyncio.to_thread(ensure_ecmwf_tn_data, True)
+            logger.info("🛰️  Automated ECMWF 00Z/12Z sync complete: %s", list(res.get("models", {}).keys()))
+            from database import AsyncSessionLocal
+            from social_sync import sync_social_posts
+            async with AsyncSessionLocal() as db:
+                await sync_social_posts(db)
+        except Exception as exc:
+            logger.warning("Scheduled ECMWF sync skipped: %s", exc)
+
+    scheduler.add_job(
+        scheduled_ecmwf_sync,
+        trigger=CronTrigger(hour="1,6,7,13,18,19", minute="30", timezone="UTC"),
+        id="ecmwf_00z_12z_sync",
+        name="ECMWF IFS & AIFS 00Z/12Z GRIB2 Sync",
+        replace_existing=True,
+    )
+
+    # 6. Automated 10-minute 5-radar IMD DWR mosaic polling & cache pre-warming
+    async def scheduled_radar_poll():
+        try:
+            import sys
+            from pathlib import Path
+            root_dir = Path(__file__).resolve().parent.parent
+            if str(root_dir) not in sys.path:
+                sys.path.insert(0, str(root_dir))
+            import rainnow
+            rainnow.HOME = root_dir / "rainnow_data"
+            saved = await asyncio.to_thread(rainnow.fetch_radar_once)
+            if saved > 0:
+                rainnow._RADAR_PAYLOAD_CACHE.clear()
+                rainnow._NOWCAST_CACHE.clear()
+                await asyncio.to_thread(rainnow.build_radar_map_payload, False)
+            logger.info("📡 Scheduled 6-channel IMD DWR poll complete (new frames saved: %d)", saved)
+        except Exception as exc:
+            logger.warning("Scheduled radar poll skipped: %s", exc)
+
+    scheduler.add_job(
+        scheduled_radar_poll,
+        trigger=IntervalTrigger(minutes=10),
+        id="imd_radar_10m_sync",
+        name="IMD 6-Channel DWR 10-Min Archive & Prewarm",
+        replace_existing=True,
+    )
+
+    # 7. Automated Blog Bulletin & Social Feed Sync (X API / FB Graph / RSS + ECMWF auto-dispatch)
+    async def scheduled_blog_sync():
+        try:
+            from database import AsyncSessionLocal
+            from social_sync import sync_social_posts
+            async with AsyncSessionLocal() as db:
+                res = await sync_social_posts(db)
+            logger.info("📰 Automated blog & social feed sync complete (new posts: %d)", res.get("inserted", 0))
+        except Exception as exc:
+            logger.warning("Scheduled blog sync skipped: %s", exc)
+
+    scheduler.add_job(
+        scheduled_blog_sync,
+        trigger=IntervalTrigger(minutes=10),
+        id="social_blog_10m_sync",
+        name="Automated Blog & Social Feed Sync (10m)",
+        replace_existing=True,
+    )
     scheduler.start()
-    logger.info(f"⏰ High-frequency ingestion scheduled every {settings.INGESTION_INTERVAL_SECONDS} seconds")
+    logger.info(f"⏰ PWS/OM ({settings.INGESTION_INTERVAL_SECONDS}s) + IMD 6-Channel (10m) + ECMWF cron + Blog sync active")
 
     yield
 

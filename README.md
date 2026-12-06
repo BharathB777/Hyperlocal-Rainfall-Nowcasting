@@ -1,123 +1,78 @@
-# Hyperlocal Rainfall Nowcasting System 🌧️⚡
+# Coastal & Regional Rainfall Nowcasting Platform (Tamil Nadu & Puducherry)
 
-> **Final Year Project (Phase 1)**  
-> Developed by **Bharath B** ([@BharathB777](https://github.com/BharathB777))
+> **Developed by Bharath B, Ariyan M, and Hemnnath G**  
+> Sri Manakula Vinayagar Engineering College (Autonomous), Puducherry
 
-An end-to-end meteorological nowcasting and weather intelligence platform that predicts high-resolution, hyperlocal precipitation using multi-source observational data, deep learning spatio-temporal architectures, an asynchronous FastAPI backend, and a Next.js meteorological dashboard.
-
----
-
-## 📌 Project Overview
-
-Traditional numerical weather prediction models often struggle with fine-grained, short-term precipitation events (0–6 hours) at hyper-localized urban scales. This system bridges that gap by:
-1. **Multi-Source Ingestion**: Aggregating real-time data from Personal Weather Stations (Ambient Weather API), regional meteorological networks (Open-Meteo API), and official AWS feeds (IMD).
-2. **Deep Learning Nowcasting**: Implementing custom spatio-temporal architectures including **LSTM-ATU-Net** (Attention U-Net with ConvLSTM) and **Spatio-Temporal Transformers** with custom precipitation-weighted loss functions (B-MSE, CSI, ETS).
-3. **Interactive Visualization**: Providing meteorologists and citizens with real-time station cards, rainfall trends, animated radar/nowcast maps, and threshold alert monitoring.
+An end-to-end meteorology and spatio-temporal deep learning platform for **+1h to +3h rainfall nowcasting** across **Tamil Nadu and Puducherry** (`7.8°N–13.8°N, 76.0°E–80.5°E`), combining multi-source surface ingestion (`Open-Meteo ERA5/IFS` + `Ambient Weather` Personal Weather Stations), live `IMD` Doppler Weather Radar (`DWR`) compositing & optical-flow advection, PyTorch nowcasting architectures (`TransAtU-Net`, `LSTMAtU-Net`, `ConvLSTM`), a `FastAPI` backend, and a `Next.js` interactive dashboard.
 
 ---
 
-## 🏛️ System Architecture
+## Project Scope & Key Technical Details
 
-```mermaid
-graph TD
-    subgraph Data Sources
-        AMB[Ambient Weather PWS]
-        OM[Open-Meteo API]
-        IMD[IMD AWS Station Feeds]
-    end
-
-    subgraph Backend - FastAPI
-        ADAPT[Data Adapter Layer]
-        SCHED[APScheduler Background Ingestion]
-        ORM[SQLAlchemy ORM + SQLite/Postgres]
-        ROUTER[REST API & Forecast Routers]
-    end
-
-    subgraph ML Pipeline - PyTorch
-        PREP[Feature Engineering & Normalization]
-        MODEL1[LSTM-ATU-Net Model]
-        MODEL2[Transformer Nowcast Model]
-        LOSS[Precipitation-Weighted Loss & Metrics]
-        SERVICE[Nowcast Inference Service]
-    end
-
-    subgraph Frontend - Next.js 14
-        DASH[Meteorological Dashboard]
-        MAP[Interactive Rainfall & Radar Maps]
-        STATION[Real-time Station Cards & Analytics]
-    end
-
-    AMB --> ADAPT
-    OM --> ADAPT
-    IMD --> ADAPT
-    ADAPT --> SCHED
-    SCHED --> ORM
-    ORM --> ROUTER
-    ORM --> PREP
-    PREP --> MODEL1
-    PREP --> MODEL2
-    MODEL1 --> LOSS
-    MODEL2 --> LOSS
-    MODEL1 --> SERVICE
-    MODEL2 --> SERVICE
-    SERVICE --> ROUTER
-    ROUTER --> DASH
-    ROUTER --> MAP
-    ROUTER --> STATION
-```
+1. **Multi-Source Spatiotemporal Dataset (`ml-pipeline/src/train.py`, `feature_engineering.py`)**:
+   - Constructs `32×32` Inverse Distance Weighting (`IDW`, $p=2$) grids over `16` nodes (`6` Ambient Weather PWS around Auroville/Puducherry + `10` Open-Meteo ERA5/IFS virtual reference nodes).
+   - Evaluates symmetric `9`-window boundary-purged splits across `2,736` hourly steps (`2,728` windows $\rightarrow$ `Train=1,909`, `Val=400`, `Test=401`), plus target-time ERA5 (`N=329`) vs. IFS (`N=72`) attribution and retrospective 2024 Cyclone Fengal ERA5 evaluation (`N=136`).
+2. **Deep Learning & Baseline Suite (`ml-pipeline/src/`)**:
+   - **`TransAtU-Net`** (`transformer_nowcast.py`): Width-16 DSC encoder/decoder + channel-wise `ECSA` (`ecsa.py`) + 4-token spatial Multi-Head Self-Attention bottleneck (`1,816,431` parameters; `25.39 ms` standalone batch-1 CPU latency).
+   - **`LSTMAtU-Net`** (`lstmatu_net.py`): Base-width-16 re-implementation (`7,317,362` parameters) with `VerticalConvLSTM` bottleneck and `BasePaperTLoss` (`loss.py`).
+   - **Baselines**: `ConvLSTM` (`convlstm_baseline.py`, `85.4K` params), Farneback `Optical Flow` + `Persistence` (`train.py`), and `+1h` tabular `Random Forest` & `XGBoost`.
+   - **Verification & Ablation**: Single-seed & 3-seed `{42, 123, 777}` evaluation (`run_multiseed_all.py`) plus matched-loss ablations (`MSE`, `BasePaperTLoss`, `EnhancedWeightedNowcastLoss` with dry-bias subtraction).
+3. **Experimental Live Radar Optical-Flow & 24h NWP Blend CLI (`rainnow.py`)**:
+   - Composites live `6`-scan IMD DWR feeds (Chennai Pallikaranai `85 km`, Sriharikota `240 km`, Karaikal `250/500 km`, Kochi `250 km`, Thiruvananthapuram `2.0°` clipped to `125 km`) with decluttering and Farneback advection, alongside weighted multi-model 24h blends (`IFS`, `AIFS`, `GFS`, `ICON`, `GEM`, `GraphCast`) mapped across `2,054` India Post pincodes (`rainnow_data/pincodes.csv`).
+4. **Full-Stack Web Platform (`backend/` & `web-app/`)**:
+   - **`FastAPI` Backend (`backend/`)**: Asynchronous `SQLAlchemy` + `aiosqlite` persistence, background polling (`ingestion.py`), `nowcast_service` inference router, station analytics, Q&A (`ask_engine.py`), and social publishing hooks (`social_sync.py`).
+   - **`Next.js` Frontend (`web-app/`)**: Forecast maps (`ToggleRainfallMap.tsx`, `LiveRadarMap.tsx`), station dashboards, pincode lookup (`PincodeLookup.tsx`), and Tamil/English advisory pages.
 
 ---
 
-## 💻 Tech Stack
+## Repository Structure
 
-- **Frontend**: Next.js 14 (App Router), TypeScript, Tailwind CSS, Lucide Icons, Recharts, Leaflet/Mapbox
-- **Backend**: Python 3.11+, FastAPI, Pydantic v2, SQLAlchemy (asyncio / aiosqlite), APScheduler, HTTPX
-- **ML & Data Pipeline**: PyTorch, NumPy, Pandas, SciPy, Scikit-Learn
-- **Database**: SQLite (local development) / PostgreSQL
-
----
-
-## 📂 Repository Structure
-
-```
-FYP-1/
-├── backend/                       # FastAPI application & ingestion engine
-│   ├── adapters/                  # Weather data adapters (Ambient, Open-Meteo, IMD)
-│   ├── routers/                   # API route handlers (stations, readings, forecast)
-│   ├── config.py                  # Settings & environment variable loader
-│   ├── database.py                # Async database engine & session factory
-│   ├── ingestion.py               # Scheduled background data ingestion pipeline
-│   ├── main.py                    # Application entry point & lifespan events
-│   ├── models.py                  # SQLAlchemy ORM models
-│   ├── schemas.py                 # Pydantic schemas & validation
-│   └── requirements.txt           # Python dependencies
-├── ml-pipeline/                   # Machine learning nowcasting pipeline
+```text
+Hyperlocal-Rainfall-Nowcasting/
+├── backend/                        # FastAPI service, adapters & ORM
+│   ├── adapters/                   # Ambient PWS, Open-Meteo, and IMD adapters
+│   ├── routers/                    # REST API routers (/weather, /forecast, etc.)
+│   ├── ask_engine.py               # Weather query engine
+│   ├── config.py                   # Pydantic environment settings
+│   ├── database.py                 # Async SQLAlchemy + aiosqlite setup
+│   ├── ingestion.py                # APScheduler background ingestion loop
+│   ├── main.py                     # FastAPI entry point
+│   ├── models.py                   # ORM table definitions
+│   ├── schemas.py                  # Pydantic response schemas
+│   ├── social_sync.py              # Automated alert/blog sync utilities
+│   ├── .env.example                # Environment variable template (no secrets)
+│   └── requirements.txt            # Backend Python dependencies
+├── ml-pipeline/
+│   ├── checkpoints/*.json          # Reproducible benchmark, ablation & test metrics
 │   └── src/
-│       ├── ecsa.py                # Extreme condition sensitivity analysis
-│       ├── feature_engineering.py # Data preprocessing & sliding windows
-│       ├── loss.py                # Balanced MSE & extreme precipitation loss
-│       ├── lstmatu_net.py         # LSTM Attention U-Net model
-│       ├── metrics.py             # CSI, ETS, FAR, POD meteorological metrics
-│       ├── nowcast_service.py     # Inference service for runtime forecasts
-│       ├── transformer_nowcast.py # Spatio-temporal transformer model
-│       └── verify_models.py       # Model sanity checks and benchmarks
-├── web-app/                       # Next.js 14 web application
-│   ├── src/
-│   │   ├── app/                   # App Router pages (forecast, dashboard, blog, etc.)
-│   │   ├── components/            # UI components (maps, station cards, charts)
-│   │   └── lib/                   # Utilities, API client, helper functions
+│       ├── build_pincodes.py       # India Post / GeoNames TN+PY pincode builder
+│       ├── convlstm_baseline.py    # 2D ConvLSTM baseline model
+│       ├── ecmwf_downloader.py     # Open Data GRIB downloader utilities
+│       ├── ecsa.py                 # Efficient Channel and Space Attention module
+│       ├── feature_engineering.py  # Thermodynamic features & IDW grid generator
+│       ├── loss.py                 # BasePaperTLoss & EnhancedWeightedNowcastLoss
+│       ├── lstmatu_net.py          # Width-16 LSTMAtU-Net model
+│       ├── metrics.py              # CSI, POD, FAR, HSS, MAE, RMSE evaluators
+│       ├── nowcast_service.py      # Inference & ECMWF blending service
+│       ├── run_multiseed_all.py    # 3-seed {42,123,777} purged split runner
+│       ├── train.py                # End-to-end training & purged evaluation pipeline
+│       ├── transformer_nowcast.py  # TransAtU-Net (DSC + ECSA + 4-token MHSA)
+│       └── verify_models.py        # Unit tests for losses, metrics & forward passes
+├── rainnow_data/
+│   └── pincodes.csv                # Spatial centroids for 2,054 TN & Puducherry pincodes
+├── web-app/                        # Next.js TypeScript frontend
+│   ├── public/                     # Static icons & TN/Puducherry district GeoJSON
+│   ├── src/                        # App Router pages & map/chart components
 │   ├── package.json
 │   └── tsconfig.json
-├── Literature survey papers/      # Phase 1 literature review and research publications
-├── Phase 1 reports - Bharath/     # Formal college FYP Phase 1 documentation
-├── Project brief.md               # Detailed phase breakdown & milestones
-├── README.md                      # Project documentation
-└── .gitignore                     # Git ignore rules
+├── rainnow.py                      # Standalone DWR composite, optical flow & CLI engine
+├── LICENSE                         # MIT License
+└── .gitignore                      # Excludes .env, *.db, *.pt, *.csv, and runtime caches
 ```
 
 ---
 
-## 🚀 Getting Started
+## Quickstart & Reproducibility
 
 ### 1. Clone the Repository
 ```bash
@@ -125,32 +80,47 @@ git clone https://github.com/BharathB777/Hyperlocal-Rainfall-Nowcasting.git
 cd Hyperlocal-Rainfall-Nowcasting
 ```
 
-### 2. Backend Setup (FastAPI)
+### 2. Verify PyTorch Models, Losses & Metrics
+```bash
+python ml-pipeline/src/verify_models.py
+```
+
+### 3. Train & Evaluate Purged Benchmarks (ML Pipeline)
+```bash
+# Single-seed purged N=401 training, baseline comparison & ablations
+python ml-pipeline/src/train.py
+
+# Three-seed {42, 123, 777} purged split evaluation
+python ml-pipeline/src/run_multiseed_all.py
+```
+
+### 4. Backend API (FastAPI)
 ```bash
 cd backend
-python -m venv venv
-# Windows:
-.\venv\Scripts\activate
-# Linux/macOS:
-source venv/bin/activate
-
+python -m venv .venv
+# Windows: .venv\Scripts\activate  |  Linux/macOS: source .venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env
-
-# Run FastAPI development server
 uvicorn main:app --reload --port 8000
 ```
-API Documentation will be live at `http://localhost:8000/docs`.
+Interactive OpenAPI docs run at `http://localhost:8000/docs`.
 
-### 3. Frontend Setup (Next.js)
+### 5. Frontend Dashboard (Next.js)
 ```bash
 cd web-app
 npm install
 npm run dev
 ```
-Open `http://localhost:3000` in your browser.
+Open `http://localhost:3000`.
+
+### 6. Live Radar & Pincode CLI
+```bash
+python rainnow.py selftest
+python rainnow.py nowcast --pincode 605001
+```
 
 ---
 
-## 📜 License
-This project is developed for academic research and Final Year Project (FYP) demonstration. All rights reserved.
+## License
+
+Released under the **MIT License** — see [`LICENSE`](./LICENSE). Local SQLite databases (`*.db`), API secrets (`.env`), large CSV caches, and binary model weights (`*.pt`) are excluded via `.gitignore`.

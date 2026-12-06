@@ -65,7 +65,7 @@ class OpenMeteoAdapter(WeatherAdapter):
                 "rain",
                 "dew_point_2m",
             ]),
-            "timezone": "Asia/Kolkata",
+            "timezone": "GMT",
         }
 
         try:
@@ -137,7 +137,7 @@ class OpenMeteoAdapter(WeatherAdapter):
                 "rain",
                 "dew_point_2m",
             ]),
-            "timezone": "Asia/Kolkata",
+            "timezone": "GMT",
         }
 
         try:

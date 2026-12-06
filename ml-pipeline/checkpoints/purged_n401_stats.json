@@ -1,0 +1,334 @@
+{
+  "n_test_purged": 401,
+  "offset0": {
+    "offset": 0,
+    "n_blocks": 45,
+    "n_wet": 22,
+    "n_heavy": 13,
+    "pod_02": {
+      "friedman_chi2": 11.969696969696946,
+      "friedman_p": 0.01757803471590633,
+      "descriptives": {
+        "Persistence": {
+          "mean": 0.542,
+          "sd": 0.448,
+          "median": 0.739,
+          "q1": 0.03,
+          "q3": 0.96
+        },
+        "OpticalFlow": {
+          "mean": 0.541,
+          "sd": 0.447,
+          "median": 0.739,
+          "q1": 0.03,
+          "q3": 0.96
+        },
+        "ConvLSTM_Raw": {
+          "mean": 0.613,
+          "sd": 0.42,
+          "median": 0.868,
+          "q1": 0.13,
+          "q3": 0.97
+        },
+        "LSTMAtU-Net_Deb": {
+          "mean": 0.591,
+          "sd": 0.346,
+          "median": 0.672,
+          "q1": 0.29,
+          "q3": 0.9
+        },
+        "TransAtU-Net_Deb": {
+          "mean": 0.703,
+          "sd": 0.359,
+          "median": 0.893,
+          "q1": 0.6,
+          "q3": 0.98
+        }
+      },
+      "wilcoxon": {
+        "LSTMAtU-Net_Deb": {
+          "W": 49.0,
+          "n_nz": 22,
+          "mean_diff": 0.11127436483490362,
+          "rank_biserial_r": 0.6126482213438735,
+          "p_raw": 0.010324478149414062,
+          "p_holm": 0.04129791259765625
+        },
+        "ConvLSTM_Raw": {
+          "W": 87.0,
+          "n_nz": 21,
+          "mean_diff": 0.09002924526195906,
+          "rank_biserial_r": 0.24675324675324675,
+          "p_raw": 0.32188434536878685,
+          "p_holm": 0.36579564675770493
+        },
+        "OpticalFlow": {
+          "W": 71.0,
+          "n_nz": 21,
+          "mean_diff": 0.16192368776805258,
+          "rank_biserial_r": 0.3852813852813853,
+          "p_raw": 0.1219318822525683,
+          "p_holm": 0.36579564675770493
+        },
+        "Persistence": {
+          "W": 71.0,
+          "n_nz": 21,
+          "mean_diff": 0.16095506283026306,
+          "rank_biserial_r": 0.3852813852813853,
+          "p_raw": 0.1219318822525683,
+          "p_holm": 0.36579564675770493
+        }
+      }
+    },
+    "pod_10": {
+      "friedman_chi2": 16.65671641791045,
+      "friedman_p": 0.002253435860046599,
+      "descriptives": {
+        "Persistence": {
+          "mean": 0.45,
+          "sd": 0.4,
+          "median": 0.517,
+          "q1": 0.0,
+          "q3": 0.75
+        },
+        "OpticalFlow": {
+          "mean": 0.45,
+          "sd": 0.4,
+          "median": 0.517,
+          "q1": 0.0,
+          "q3": 0.75
+        },
+        "ConvLSTM_Raw": {
+          "mean": 0.216,
+          "sd": 0.281,
+          "median": 0.133,
+          "q1": 0.0,
+          "q3": 0.26
+        },
+        "LSTMAtU-Net_Deb": {
+          "mean": 0.561,
+          "sd": 0.339,
+          "median": 0.667,
+          "q1": 0.35,
+          "q3": 0.87
+        },
+        "TransAtU-Net_Deb": {
+          "mean": 0.526,
+          "sd": 0.393,
+          "median": 0.711,
+          "q1": 0.0,
+          "q3": 0.79
+        }
+      },
+      "wilcoxon": {
+        "LSTMAtU-Net_Deb": {
+          "W": 28.0,
+          "n_nz": 11,
+          "mean_diff": -0.03430388758447423,
+          "rank_biserial_r": 0.15151515151515152,
+          "p_raw": 0.7001953125,
+          "p_holm": 0.826171875
+        },
+        "ConvLSTM_Raw": {
+          "W": 2.0,
+          "n_nz": 10,
+          "mean_diff": 0.3099547132254398,
+          "rank_biserial_r": 0.9272727272727272,
+          "p_raw": 0.005859375,
+          "p_holm": 0.0234375
+        },
+        "OpticalFlow": {
+          "W": 16.0,
+          "n_nz": 10,
+          "mean_diff": 0.07616685240668096,
+          "rank_biserial_r": 0.41818181818181815,
+          "p_raw": 0.275390625,
+          "p_holm": 0.826171875
+        },
+        "Persistence": {
+          "W": 16.0,
+          "n_nz": 10,
+          "mean_diff": 0.07632199763344974,
+          "rank_biserial_r": 0.41818181818181815,
+          "p_raw": 0.275390625,
+          "p_holm": 0.826171875
+        }
+      }
+    },
+    "rmse_rain": {
+      "friedman_chi2": 57.94823529411761,
+      "friedman_p": 7.8243270525594e-12,
+      "descriptives": {
+        "Persistence": {
+          "mean": 0.295,
+          "sd": 0.229,
+          "median": 0.242,
+          "q1": 0.13,
+          "q3": 0.39
+        },
+        "OpticalFlow": {
+          "mean": 0.297,
+          "sd": 0.232,
+          "median": 0.242,
+          "q1": 0.13,
+          "q3": 0.39
+        },
+        "ConvLSTM_Raw": {
+          "mean": 0.299,
+          "sd": 0.247,
+          "median": 0.23,
+          "q1": 0.12,
+          "q3": 0.37
+        },
+        "LSTMAtU-Net_Deb": {
+          "mean": 0.733,
+          "sd": 0.468,
+          "median": 0.878,
+          "q1": 0.3,
+          "q3": 1.03
+        },
+        "TransAtU-Net_Deb": {
+          "mean": 0.611,
+          "sd": 0.417,
+          "median": 0.557,
+          "q1": 0.34,
+          "q3": 0.79
+        }
+      },
+      "wilcoxon": {
+        "LSTMAtU-Net_Deb": {
+          "W": 61.0,
+          "n_nz": 22,
+          "mean_diff": -0.12195595980367878,
+          "rank_biserial_r": -0.5177865612648221,
+          "p_raw": 0.032894134521484375,
+          "p_holm": 0.032894134521484375
+        },
+        "ConvLSTM_Raw": {
+          "W": 16.0,
+          "n_nz": 22,
+          "mean_diff": 0.3118097074329853,
+          "rank_biserial_r": 0.8735177865612648,
+          "p_raw": 8.058547973632812e-05,
+          "p_holm": 0.00016117095947265625
+        },
+        "OpticalFlow": {
+          "W": 7.0,
+          "n_nz": 22,
+          "mean_diff": 0.3136142479594458,
+          "rank_biserial_r": 0.9446640316205533,
+          "p_raw": 9.059906005859375e-06,
+          "p_holm": 3.62396240234375e-05
+        },
+        "Persistence": {
+          "W": 7.0,
+          "n_nz": 22,
+          "mean_diff": 0.31571102421730757,
+          "rank_biserial_r": 0.9446640316205533,
+          "p_raw": 9.059906005859375e-06,
+          "p_holm": 3.62396240234375e-05
+        }
+      }
+    },
+    "rmse_all": {
+      "friedman_chi2": 64.94090382387016,
+      "friedman_p": 2.6480335663790834e-13,
+      "descriptives": {
+        "Persistence": {
+          "mean": 0.156,
+          "sd": 0.211,
+          "median": 0.05,
+          "q1": 0.01,
+          "q3": 0.23
+        },
+        "OpticalFlow": {
+          "mean": 0.157,
+          "sd": 0.214,
+          "median": 0.05,
+          "q1": 0.01,
+          "q3": 0.23
+        },
+        "ConvLSTM_Raw": {
+          "mean": 0.185,
+          "sd": 0.206,
+          "median": 0.093,
+          "q1": 0.06,
+          "q3": 0.19
+        },
+        "LSTMAtU-Net_Deb": {
+          "mean": 0.402,
+          "sd": 0.471,
+          "median": 0.149,
+          "q1": 0.03,
+          "q3": 0.87
+        },
+        "TransAtU-Net_Deb": {
+          "mean": 0.331,
+          "sd": 0.407,
+          "median": 0.163,
+          "q1": 0.02,
+          "q3": 0.52
+        }
+      },
+      "wilcoxon": {
+        "LSTMAtU-Net_Deb": {
+          "W": 276.0,
+          "n_nz": 45,
+          "mean_diff": -0.07029064913383788,
+          "rank_biserial_r": -0.4666666666666667,
+          "p_raw": 0.005711138252422643,
+          "p_holm": 0.011422276504845286
+        },
+        "ConvLSTM_Raw": {
+          "W": 308.0,
+          "n_nz": 45,
+          "mean_diff": 0.14681964713252252,
+          "rank_biserial_r": 0.4048309178743961,
+          "p_raw": 0.01728535203113779,
+          "p_holm": 0.01728535203113779
+        },
+        "OpticalFlow": {
+          "W": 94.0,
+          "n_nz": 45,
+          "mean_diff": 0.1739736627580391,
+          "rank_biserial_r": 0.8183574879227054,
+          "p_raw": 1.6439554428870906e-07,
+          "p_holm": 6.575821771548362e-07
+        },
+        "Persistence": {
+          "W": 94.0,
+          "n_nz": 45,
+          "mean_diff": 0.174998266932865,
+          "rank_biserial_r": 0.8183574879227054,
+          "p_raw": 1.6439554428870906e-07,
+          "p_holm": 6.575821771548362e-07
+        }
+      }
+    }
+  },
+  "sensitivity_9_offsets": {
+    "n_blocks_range": [
+      44,
+      45
+    ],
+    "n_wet_range": [
+      22,
+      27
+    ],
+    "n_heavy_range": [
+      13,
+      18
+    ],
+    "pod_lstm_raw_lt05": 4,
+    "pod_lstm_holm_lt05": 1,
+    "pod_lstm_holm_range": [
+      0.04129791259765625,
+      0.5808927886474591
+    ],
+    "rmse_lstm_holm_lt05": 9,
+    "rmse_lstm_holm_range": [
+      0.0005044937133789062,
+      0.032894134521484375
+    ]
+  }
+}
