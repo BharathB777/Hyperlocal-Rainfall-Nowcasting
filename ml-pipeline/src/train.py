@@ -106,33 +106,37 @@ def load_or_build_dataset() -> pd.DataFrame:
         df = pd.read_csv(cache_csv, parse_dates=["timestamp"])
         return df
 
-    print("[DATA] Loading real stations & readings from backend/weather.db ...")
     db_path = ROOT_DIR / "backend" / "weather.db"
-    conn = sqlite3.connect(str(db_path))
-    stations = pd.read_sql_query("SELECT station_id, name, source, lat, lon, city, state FROM stations WHERE is_active = 1", conn)
-    db_readings = pd.read_sql_query(
-        "SELECT station_id, source, timestamp, temp_c, humidity_pct, pressure_hpa, wind_speed_kmh, wind_dir_deg, rainfall_mm, dew_point_c, lat, lon FROM weather_readings",
-        conn,
-    )
-    conn.close()
-    db_readings["timestamp"] = pd.to_datetime(db_readings["timestamp"], utc=True).dt.floor("h")
-    # Average sub-hourly PWS readings to hourly aligned values where PWS overlaps
-    pws_hourly = (
-        db_readings[db_readings["source"] == "ambient"]
-        .groupby(["station_id", "timestamp"], as_index=False)
-        .agg({
-            "temp_c": "mean",
-            "humidity_pct": "mean",
-            "pressure_hpa": "mean",
-            "wind_speed_kmh": "mean",
-            "wind_dir_deg": "mean",
-            "rainfall_mm": "max",
-            "dew_point_c": "mean",
-            "lat": "first",
-            "lon": "first",
-        })
-    )
-    pws_lookup = pws_hourly.set_index(["station_id", "timestamp"])
+    if db_path.exists():
+        print("[DATA] Loading real stations & readings from backend/weather.db ...")
+        conn = sqlite3.connect(str(db_path))
+        stations = pd.read_sql_query("SELECT station_id, name, source, lat, lon, city, state FROM stations WHERE is_active = 1", conn)
+        db_readings = pd.read_sql_query(
+            "SELECT station_id, source, timestamp, temp_c, humidity_pct, pressure_hpa, wind_speed_kmh, wind_dir_deg, rainfall_mm, dew_point_c, lat, lon FROM weather_readings",
+            conn,
+        )
+        conn.close()
+        db_readings["timestamp"] = pd.to_datetime(db_readings["timestamp"], utc=True).dt.floor("h")
+        pws_hourly = (
+            db_readings[db_readings["source"] == "ambient"]
+            .groupby(["station_id", "timestamp"], as_index=False)
+            .agg({
+                "temp_c": "mean", "humidity_pct": "mean", "pressure_hpa": "mean",
+                "wind_speed_kmh": "mean", "wind_dir_deg": "mean", "rainfall_mm": "max",
+                "dew_point_c": "mean", "lat": "first", "lon": "first",
+            })
+        )
+        pws_lookup = pws_hourly.set_index(["station_id", "timestamp"])
+    else:
+        print("[DATA] backend/weather.db not found; bootstrapping public 16-station metadata from Open-Meteo archive only.")
+        sys.path.insert(0, str(ROOT_DIR / "backend"))
+        from adapters.ambient import REAL_PWS_STATIONS
+        from adapters.openmeteo import OPEN_METEO_STATIONS
+        stations = pd.DataFrame(
+            [{"station_id": s["id"], "name": s["name"], "source": "ambient", "lat": s["lat"], "lon": s["lon"], "city": s["city"], "state": s["state"]} for s in REAL_PWS_STATIONS]
+            + [{"station_id": s["id"], "name": s["name"], "source": "open-meteo", "lat": s["lat"], "lon": s["lon"], "city": s["city"], "state": s.get("city", "TN")} for s in OPEN_METEO_STATIONS]
+        )
+        pws_lookup = pd.DataFrame(columns=["station_id", "timestamp"]).set_index(["station_id", "timestamp"])
 
     print(f"[DATA] Downloading continuous Aug 12 - Dec 03, 2026 hourly archive for {len(stations)} stations ...")
     all_frames = []

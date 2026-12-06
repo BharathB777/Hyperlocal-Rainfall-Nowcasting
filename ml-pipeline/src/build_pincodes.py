@@ -14,7 +14,7 @@ import numpy as np
 import requests
 
 PIN_RE = re.compile(r"^6[0-4]\d{4}$")  # Tamil Nadu & Puducherry circle (600001 - 643999)
-OUT_DIR = Path(r"d:\FYP-1\rainnow_data")
+OUT_DIR = Path(__file__).resolve().parent.parent.parent / "rainnow_data"
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 
 
